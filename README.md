@@ -4,14 +4,14 @@
 
 # CommitLoom
 
-Generate meaningful git commit messages with AI — in one click, right from Source Control. Supports **NVIDIA**, **OpenRouter**, and **local Ollama models**, with secret scanning built in.
+Generate meaningful git commit messages with AI — in one click, right from Source Control. Supports **NVIDIA**, **OpenRouter**, **OpenAI**, **Claude**, and **local Ollama**, with secret scanning built in.
 
 **Recommended: OpenRouter** for the most reliable commit-message generation experience in CommitLoom.
 
 ## Features
 
 - ✨ One-click generation from the Source Control title bar or Command Palette
-- 🤖 Three providers: NVIDIA, OpenRouter, and Ollama
+- 🤖 Five providers: NVIDIA, OpenRouter, OpenAI, Claude, and Ollama
 - 🏠 Keyless local generation with Ollama and an installed-model picker
 - 📝 Conventional, simple, gitmoji, or fully custom commit styles
 - 🔒 Diffs are scanned for secrets **before** anything leaves your machine
@@ -48,6 +48,14 @@ Cloud providers use their own API keys, stored in VS Code SecretStorage, never i
 4. Back in VS Code: `Ctrl+Shift+P` → **CommitLoom: Configure Provider** → **NVIDIA** → paste the key.
 5. Pick a model (recommended: DeepSeek V4 Pro) or enter a custom model ID.
 
+### OpenAI
+
+1. Get an API key at https://platform.openai.com/api-keys → in VS Code run **CommitLoom: Configure Provider** → **OpenAI** → paste the key → pick `gpt-4o-mini` (recommended) or enter a custom model ID.
+
+### Claude
+
+1. Get an API key at https://console.anthropic.com/settings/keys → in VS Code run **CommitLoom: Configure Provider** → **Claude** → paste the key → pick `claude-sonnet-4-20250514` (recommended) or enter a custom model ID.
+
 ### Ollama (local, no API key)
 
 1. Install and start [Ollama](https://ollama.com/download).
@@ -78,7 +86,7 @@ Large diffs are truncated per file (largest first, lockfiles always summarized) 
 
 | Setting | Default | Description |
 |---|---|---|
-| `commitloom.provider` | `"nvidia"` | AI provider: `nvidia`, `openrouter`, or `ollama`. Switch via Configure Provider. |
+| `commitloom.provider` | `"nvidia"` | AI provider: `nvidia|openrouter|openai|claude|ollama`. Switch via Configure Provider. |
 | `commitloom.model` | (provider default) | Model ID. Change via Configure Provider (rated/catalog picker or custom ID). |
 | `commitloom.ollama.baseUrl` | `"http://localhost:11434"` | Ollama server base URL. Configured per machine; omit `/api` or `/v1`. |
 | `commitloom.ollama.contextWindow` | `16384` | Ollama context window in tokens. Configured per machine; use a value supported by your model and hardware. |
