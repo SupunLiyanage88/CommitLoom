@@ -3,7 +3,7 @@
   "displayName": "CommitLoom",
   "icon": "images/CommitLoom_logo.png",
   "description": "Generate git commit messages with NVIDIA, OpenRouter, OpenCode Zen, or local Ollama models from Source Control.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "SupunLiyanage",
   "license": "MIT",
   "repository": {
@@ -79,6 +79,14 @@
           "default": "http://localhost:11434",
           "scope": "machine",
           "description": "Ollama server base URL, without /api or /v1. Local models run on this server; localhost refers to the extension host in Remote SSH, WSL, or containers."
+        },
+        "commitloom.ollama.contextWindow": {
+          "type": "integer",
+          "default": 16384,
+          "minimum": 2048,
+          "maximum": 131072,
+          "scope": "machine",
+          "description": "Ollama context window in tokens. Larger windows fit more of the diff but use more memory. Stay within your model's supported context; if you lower this, also lower commitloom.maxDiffSize."
         },
         "commitloom.commitStyle": {
           "type": "string",

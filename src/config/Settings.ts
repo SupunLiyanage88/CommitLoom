@@ -8,6 +8,7 @@ export interface CommitLoomSettings {
   maxDiffSize: number;
   customInstructions: string;
   ollamaBaseUrl: string;
+  ollamaContextWindow: number;
 }
 
 const VALID_STYLES: CommitStyle[] = ['conventional', 'simple', 'gitmoji', 'custom'];
@@ -15,6 +16,7 @@ const VALID_STYLES: CommitStyle[] = ['conventional', 'simple', 'gitmoji', 'custo
 export function getSettings(): CommitLoomSettings {
   const cfg = vscode.workspace.getConfiguration('commitloom');
   const rawStyle = cfg.get<string>('commitStyle', 'conventional');
+  const rawContext = cfg.get<number>('ollama.contextWindow', 16384);
   const commitStyle: CommitStyle = VALID_STYLES.includes(rawStyle as CommitStyle)
     ? (rawStyle as CommitStyle)
     : 'conventional';
@@ -25,6 +27,7 @@ export function getSettings(): CommitLoomSettings {
     maxDiffSize: cfg.get<number>('maxDiffSize', 30000),
     customInstructions: cfg.get<string>('customInstructions', ''),
     ollamaBaseUrl: cfg.get<string>('ollama.baseUrl', 'http://localhost:11434'),
+    ollamaContextWindow: Number.isInteger(rawContext) && rawContext >= 2048 && rawContext <= 131072 ? rawContext : 16384,
   };
 }
 

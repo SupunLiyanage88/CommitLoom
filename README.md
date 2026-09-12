@@ -22,10 +22,10 @@ Generate meaningful git commit messages with AI — in one click, right from Sou
 
 **From the VS Code Marketplace** (once published): open the Extensions view (`Ctrl+Shift+X`), search **CommitLoom**, click Install.
 
-**From a `.vsix` file**: Extensions view → `…` menu → **Install from VSIX…** → pick `commitloom-0.2.0.vsix`. Or from a terminal:
+**From a `.vsix` file**: Extensions view → `…` menu → **Install from VSIX…** → pick `commitloom-0.2.1.vsix`. Or from a terminal:
 
 ```sh
-code --install-extension commitloom-0.2.0.vsix
+code --install-extension commitloom-0.2.1.vsix
 ```
 
 ## Configure a provider
@@ -68,7 +68,11 @@ CommitLoom routes model families to Zen's Chat Completions, Responses, Anthropic
 
 The picker reads Ollama's [installed-model list](https://docs.ollama.com/api/tags). Cloud model entries and models marked as embedding-only are excluded. Models are never downloaded automatically. An empty `commitloom.model` uses the first available local chat model; select a model explicitly to keep that choice stable.
 
-Generation allows up to 180 seconds for loading and inference. If a model is missing, pull it first; if a request times out, try a smaller model. With Remote SSH, WSL, or Dev Containers, `localhost` refers to the machine running the extension host. Set `commitloom.ollama.baseUrl` to the Ollama server reachable from there.
+Each generation attempt allows up to 600 seconds for loading and inference, including CPU-only servers. If a model is missing, pull it first; for faster generation, try a smaller model or reduce `commitloom.maxDiffSize`. With Remote SSH, WSL, or Dev Containers, `localhost` refers to the machine running the extension host. Set `commitloom.ollama.baseUrl` to the Ollama server reachable from there.
+
+Ollama generation uses [structured output](https://docs.ollama.com/capabilities/structured-outputs) so local models return commit fields instead of a prose explanation. Conventional Commits are assembled from the type, scope, description, and optional body; other styles use a message field. Blank or malformed answers are retried once, then reported separately. Reasoning-only and unfinished answers are never inserted into the commit box.
+
+`commitloom.ollama.contextWindow` defaults to 16384 tokens to accommodate repository diffs. Larger context windows use more memory. If you reduce this setting, also reduce `commitloom.maxDiffSize` so the diff and instructions fit your model's context.
 
 ## How it works
 
@@ -87,6 +91,7 @@ Large diffs are truncated per file (largest first, lockfiles always summarized) 
 | `commitloom.provider` | `"nvidia"` | AI provider: `nvidia`, `openrouter`, `opencode-zen`, or `ollama`. Switch via Configure Provider. |
 | `commitloom.model` | (provider default) | Model ID. Change via Configure Provider (rated/catalog picker or custom ID). |
 | `commitloom.ollama.baseUrl` | `"http://localhost:11434"` | Ollama server base URL. Configured per machine; omit `/api` or `/v1`. |
+| `commitloom.ollama.contextWindow` | `16384` | Ollama context window in tokens. Configured per machine; use a value supported by your model and hardware. |
 | `commitloom.commitStyle` | `"conventional"` | `conventional` \| `simple` \| `gitmoji` \| `custom`. |
 | `commitloom.maxDiffSize` | `30000` | Max diff characters before per-file truncation kicks in. |
 | `commitloom.customInstructions` | `""` | Extra prompt guidance (used as the style when `commitStyle` is `custom`). |

@@ -1,17 +1,19 @@
-# CommitLoom v0.2.0 — OpenCode Zen and local Ollama
+# CommitLoom v0.2.1 — Ollama Qwen response fix
 
-Generate commit messages with two new providers alongside NVIDIA and OpenRouter.
+Fixes an error where local Qwen models returned prose explanations that CommitLoom discarded as an "empty response".
 
 ## What's changed
 
-- **OpenCode Zen:** secure API key storage, a live model catalog, custom model IDs, and native endpoint routing for supported model families.
-- **Ollama (local):** no API key required. Configure your server URL and select an installed local model. Cloud aliases and known embedding-only models are excluded.
-- Actionable errors for missing models, unreachable Ollama servers, exhausted Zen credits, timeouts, and unfinished responses.
-- 21 automated provider tests covering new integrations and existing NVIDIA/OpenRouter behavior.
+- Request structured commit fields from Ollama and assemble Conventional Commits from validated type, scope, description, and body fields.
+- Preserve simple, gitmoji, and custom message styles, with one automatic retry for blank or malformed answers.
+- Distinguish invalid formatting from a genuinely blank response; never use unfinished output or reasoning as a commit.
+- Add a configurable Ollama context window, defaulting to 16384 tokens for larger diffs.
+- Allow up to ten minutes per local generation attempt for model loading and CPU inference.
+- 26 automated provider tests covering Ollama, Zen, NVIDIA, and OpenRouter.
 
 ## Install or update
 
-1. Download `commitloom-0.2.0.vsix` from this release.
+1. Download `commitloom-0.2.1.vsix` from this release.
 2. In VS Code, open Extensions (`Ctrl+Shift+X`) → `…` → **Install from VSIX…** and select the file.
 3. Reload VS Code if prompted.
 4. Run **CommitLoom: Configure Provider** and choose **OpenCode Zen** or **Ollama (local)**.

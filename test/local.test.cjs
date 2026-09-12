@@ -32,6 +32,7 @@ const { OllamaProvider, normalizeOllamaBaseUrl } = require('../out/providers/Oll
 const { OpenCodeZenProvider } = require('../out/providers/OpenCodeZenProvider');
 const { ProviderManager } = require('../out/providers/ProviderManager');
 const { registerConfigureProvider } = require('../out/commands/configureProvider');
+const { parseOllamaResponse } = require('../out/providers/ollamaResponse');
 Module._load = originalLoad;
 
 const originalFetch = global.fetch;
@@ -45,7 +46,7 @@ const message = 'fix: enable the feature';
 const respond = (data, status = 200) => new Response(JSON.stringify(data), { status });
 const chat = (content = message) => ({ choices: [{ finish_reason: 'stop', message: { content } }] });
 const tags = { models: [{ name: 'qwen2.5-coder:7b' }] };
-const ollamaChat = { done: true, done_reason: 'stop', message: { content: message } };
+const ollamaChat = { done: true, done_reason: 'stop', message: { content: JSON.stringify({ type: 'fix', description: 'enable the feature' }) } };
 beforeEach(() => { settings = {}; inputs = []; picks = []; warnings = []; savedSecrets = []; });
 afterEach(() => { global.fetch = originalFetch; });
 
@@ -160,6 +161,9 @@ test('Ollama generates keylessly from installed models using the configured endp
     assert.equal(body.model, 'qwen2.5-coder:7b');
     assert.equal(body.stream, false);
     assert.equal(body.options.num_predict, 1234);
+    assert.equal(body.options.num_ctx, 16384);
+    assert.equal(body.options.temperature, 0);
+    assert.deepEqual(body.format.required, ['type', 'description']);
     assert.ok(body.messages[1].content.includes(diff));
     return respond(ollamaChat);
   };
@@ -227,7 +231,7 @@ test('Ollama rejects invalid URLs, API errors, unfinished answers and thinking-o
     if (url.endsWith('/tags')) { return respond(tags); }
     throw new DOMException('aborted', 'AbortError');
   };
-  await assert.rejects(new OllamaProvider().generateCommitMessage(diff, options), { code: 'TIMEOUT', message: /180s/ });
+  await assert.rejects(new OllamaProvider().generateCommitMessage(diff, options), { code: 'TIMEOUT', message: /600s/ });
 });
 
 test('switching to either new provider clears the previous model even if setup is cancelled', async () => {
@@ -238,5 +242,86 @@ test('switching to either new provider clears the previous model even if setup i
     await command();
     assert.equal(settings.provider, provider.id);
     assert.equal(settings.model, '');
+  }
+});
+
+test('Qwen prose is retried once and structured fields produce a conventional commit', async () => {
+  let attempts = 0;
+  global.fetch = async (url, init) => {
+    if (url.endsWith('/tags')) { return respond({ models: [{ name: 'qwen2.5:7b-instruct' }] }); }
+    const body = JSON.parse(init.body);
+    assert.equal(body.model, 'qwen2.5:7b-instruct');
+    assert.deepEqual(body.format.properties.type.enum.slice(0, 3), ['feat', 'fix', 'docs']);
+    assert.match(body.messages[0].content, /JSON object/);
+    assert.ok(body.messages[1].content.includes(diff));
+    attempts++;
+    if (attempts === 1) {
+      // Reproduced live: Qwen returns a prose explanation for a large diff.
+      return respond({ ...ollamaChat, message: { content: 'This commit introduces support for the Ollama AI provider in the CommitLoom extension. The changes include:\n\n1. **Provider Implementation**: The OllamaProvider class implements the necessary methods.' } });
+    }
+    assert.match(body.messages[1].content, /previous answer was unusable/);
+    return respond({ ...ollamaChat, message: { content: JSON.stringify({
+      type: 'feat', scope: 'providers', description: 'add local Ollama support', body: 'Allow selecting installed local models.',
+    }) } });
+  };
+  assert.equal(await new OllamaProvider().generateCommitMessage(diff, { ...options, model: 'qwen2.5:7b-instruct' }),
+    'feat(providers): add local Ollama support\n\nAllow selecting installed local models.');
+  assert.equal(attempts, 2);
+});
+
+test('Ollama distinguishes blank answers from bad format and bounds automatic retries', async () => {
+  for (const [content, code] of [['', 'EMPTY_RESPONSE'], ['An explanation rather than a commit.', 'INVALID_RESPONSE']]) {
+    let attempts = 0;
+    global.fetch = async (url) => {
+      if (url.endsWith('/tags')) { return respond(tags); }
+      attempts++;
+      return respond({ ...ollamaChat, message: { content } });
+    };
+    await assert.rejects(new OllamaProvider().generateCommitMessage(diff, options), { code });
+    assert.equal(attempts, 2);
+  }
+});
+
+test('Ollama structured output preserves simple, gitmoji and custom messages', async () => {
+  for (const [commitStyle, expected] of [
+    ['simple', 'Enable the feature'],
+    ['gitmoji', '✨ Enable the feature'],
+    ['custom', 'Release update\n\n- Enable the feature\n- Keep the existing behavior'],
+  ]) {
+    global.fetch = async (url, init) => {
+      if (url.endsWith('/tags')) { return respond(tags); }
+      const body = JSON.parse(init.body);
+      assert.deepEqual(body.format.required, ['message']);
+      assert.ok(JSON.stringify(body.messages).includes('Keep it brief.'));
+      return respond({ ...ollamaChat, message: { content: JSON.stringify({ message: expected }) } });
+    };
+    assert.equal(await new OllamaProvider().generateCommitMessage(diff, { ...options, commitStyle }), expected);
+  }
+});
+
+test('Ollama rejects malformed structured data and never extracts reasoning as a commit', () => {
+  for (const content of ['null', '[]', '{}', '{"type":"invalid","description":"enable feature"}',
+    '{"type":"fix","description":""}', '{"type":"fix","description":"line one\\nline two"}',
+    '{"type":"fix","description":"enable feature","scope":123}',
+    '{"type":"fix","description":"enable feature","body":{}}',
+    '{"type":"fix","description":"<think>draft subject</think>"}',
+  ]) {
+    assert.throws(() => parseOllamaResponse(content, 'conventional', 'qwen2.5:7b-instruct'), { code: 'INVALID_RESPONSE' });
+  }
+  for (const style of ['simple', 'gitmoji', 'custom']) {
+    assert.throws(() => parseOllamaResponse('{"message":"<think>draft message"}', style, 'qwen'), { code: 'INVALID_RESPONSE' });
+    assert.throws(() => parseOllamaResponse('{"message":42}', style, 'qwen'), { code: 'INVALID_RESPONSE' });
+  }
+});
+
+test('Ollama uses the configured context window and falls back for invalid settings', async () => {
+  for (const [configured, expected] of [[8192, 8192], [0, 16384], [NaN, 16384], [2048.5, 16384], [262144, 16384]]) {
+    settings['ollama.contextWindow'] = configured;
+    global.fetch = async (url, init) => {
+      if (url.endsWith('/tags')) { return respond(tags); }
+      assert.equal(JSON.parse(init.body).options.num_ctx, expected);
+      return respond(ollamaChat);
+    };
+    await new OllamaProvider().generateCommitMessage(diff, options);
   }
 });

@@ -2,6 +2,15 @@
 
 All notable changes to CommitLoom will be documented here.
 
+## [0.2.1] — 2026-09-06
+
+- Fix local Qwen prose responses being discarded and reported as empty by requesting structured commit fields from Ollama.
+- Assemble Conventional Commits from validated fields and preserve simple, gitmoji, and custom message styles.
+- Retry blank or malformed local answers once and distinguish missing answer text from invalid formatting.
+- Add `commitloom.ollama.contextWindow` (default 16384 tokens) to fit larger diffs instead of relying on the server's smaller default.
+- Allow local generation attempts up to 600 seconds for model loading and CPU inference.
+- Add regression tests for the reproduced Qwen response, structured decoding, bounded retries, styles, and context settings.
+
 ## [0.2.0] — 2026-09-06
 
 - Add OpenCode Zen with secure key storage, a live model picker, custom IDs, and routing for Chat Completions, Responses, Anthropic Messages, and Gemini models.
