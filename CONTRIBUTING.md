@@ -41,7 +41,6 @@ Run `npm test` to compile and run provider regression tests with mocked API resp
 ## Architecture notes
 
 - `config/Settings.ts` is the only place that reads `vscode.workspace.getConfiguration` — use `getSettings()` / `updateSetting()` everywhere else.
-- `OpenCodeZenProvider.ts` discovers model IDs from Zen and routes known model families using the [documented endpoint table](https://opencode.ai/docs/zen/#endpoints). The catalog does not expose protocol metadata; update `modelFormat()` when Zen adds a family or changes its protocol.
 - `OllamaProvider.ts` uses `/api/tags` and non-streaming `/api/chat` with a JSON schema. `ollamaResponse.ts` validates the answer fields and assembles the commit text. The provider retries invalid/blank answers once, validates local model availability before sending a diff, and stores no API key. Ollama server and context settings are machine-scoped.
 - `git/GitService.ts` shells out to `git` (`diff --cached`, prompts for unstaged) with per-file truncation; lockfiles/generated files are always summarized.
 - `security/SecretScanner.ts` runs before any network call: `scanDiff()` detects, `redactDiff()` redacts.

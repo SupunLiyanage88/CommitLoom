@@ -2,7 +2,6 @@ import * as vscode from 'vscode';
 import { AIProvider } from './AIProvider';
 import { NvidiaProvider } from './NvidiaProvider';
 import { OpenRouterProvider } from './OpenRouterProvider';
-import { OpenCodeZenProvider } from './OpenCodeZenProvider';
 import { OllamaProvider } from './OllamaProvider';
 import { getSettings } from '../config/Settings';
 
@@ -23,7 +22,6 @@ export class ProviderManager {
     this.providers = new Map<string, AIProvider>([
       ['nvidia', new NvidiaProvider(context)],
       ['openrouter', new OpenRouterProvider(context)],
-      ['opencode-zen', new OpenCodeZenProvider(context)],
       ['ollama', new OllamaProvider()],
     ]);
   }

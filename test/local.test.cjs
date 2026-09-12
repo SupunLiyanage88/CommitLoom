@@ -29,7 +29,6 @@ const vscode = {
 const originalLoad = Module._load;
 Module._load = function (id, ...args) { return id === 'vscode' ? vscode : originalLoad.call(this, id, ...args); };
 const { OllamaProvider, normalizeOllamaBaseUrl } = require('../out/providers/OllamaProvider');
-const { OpenCodeZenProvider } = require('../out/providers/OpenCodeZenProvider');
 const { ProviderManager } = require('../out/providers/ProviderManager');
 const { registerConfigureProvider } = require('../out/commands/configureProvider');
 const { parseOllamaResponse } = require('../out/providers/ollamaResponse');
@@ -44,7 +43,6 @@ const options = { commitStyle: 'conventional', changedFiles: ['app.ts'], customI
 const diff = '-const enabled = false;\n+const enabled = true;';
 const message = 'fix: enable the feature';
 const respond = (data, status = 200) => new Response(JSON.stringify(data), { status });
-const chat = (content = message) => ({ choices: [{ finish_reason: 'stop', message: { content } }] });
 const tags = { models: [{ name: 'qwen2.5-coder:7b' }] };
 const ollamaChat = { done: true, done_reason: 'stop', message: { content: JSON.stringify({ type: 'fix', description: 'enable the feature' }) } };
 beforeEach(() => { settings = {}; inputs = []; picks = []; warnings = []; savedSecrets = []; });
@@ -54,99 +52,10 @@ test('provider registration matches the extension settings schema', () => {
   const manager = new ProviderManager(context);
   const schema = require('../package.json').contributes.configuration.properties;
   assert.deepEqual(manager.listProviders().map((p) => p.id), schema['commitloom.provider'].enum);
-  for (const id of ['ollama', 'opencode-zen']) {
+  for (const id of ['ollama']) {
     settings.provider = id;
     assert.equal(manager.getActiveProvider().id, id);
   }
-});
-
-test('Zen default uses its own secure key and sends the diff and instructions', async () => {
-  global.fetch = async (url, init) => {
-    assert.equal(url, 'https://opencode.ai/zen/v1/chat/completions');
-    assert.equal(init.headers.Authorization, 'Bearer zen-key');
-    const body = JSON.parse(init.body);
-    assert.equal(body.model, 'big-pickle');
-    assert.equal(body.stream, false);
-    assert.equal(body.max_tokens, 8192);
-    assert.match(body.messages[1].content, /Keep it brief/);
-    assert.ok(body.messages[1].content.includes(diff));
-    return respond(chat());
-  };
-  assert.equal(await new OpenCodeZenProvider(context).generateCommitMessage(diff, options), message);
-});
-
-test('Zen routes native model protocols and reads only answer text', async () => {
-  for (const [model, path, data, check] of [
-    ['opencode/gpt-5.4', 'responses', { status: 'completed', output: [
-      { type: 'reasoning', content: [{ type: 'output_text', text: 'wrong answer' }] },
-      { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: message }] },
-    ] }, (body, headers) => { assert.equal(body.max_output_tokens, 2048); assert.equal(body.store, false); assert.ok(body.input[0].content.includes(diff)); }],
-    ['claude-sonnet-4-6', 'messages', { stop_reason: 'end_turn', content: [
-      { type: 'thinking', text: 'wrong answer' }, { type: 'text', text: message },
-    ] }, (body, headers) => { assert.equal(headers['x-api-key'], 'zen-key'); assert.equal(body.max_tokens, 2048); assert.ok(body.system); }],
-    ['qwen3.6-plus', 'messages', { content: [{ type: 'text', text: message }] }, (body, headers) => { assert.equal(headers['anthropic-version'], '2023-06-01'); }],
-    ['gemini-3-flash', 'models/gemini-3-flash:generateContent', { candidates: [{ finishReason: 'STOP', content: { parts: [
-      { text: 'wrong answer', thought: true }, { text: message },
-    ] } }] }, (body, headers) => { assert.equal(headers['x-goog-api-key'], 'zen-key'); assert.equal(body.generationConfig.maxOutputTokens, 2048); assert.ok(body.contents[0].parts[0].text.includes(diff)); }],
-  ]) {
-    global.fetch = async (url, init) => {
-      assert.equal(url, `https://opencode.ai/zen/v1/${path}`);
-      check(JSON.parse(init.body), init.headers);
-      return respond(data);
-    };
-    assert.equal(await new OpenCodeZenProvider(context).generateCommitMessage(diff, { ...options, model, maxTokens: 2048 }), message);
-  }
-});
-
-test('Zen rejects missing keys, API failures, reasoning-only and unfinished responses', async () => {
-  const empty = new OpenCodeZenProvider({ secrets: { get: async () => '  ' } });
-  assert.equal(await empty.isConfigured(), false);
-  global.fetch = async () => assert.fail('must not call API with a blank key');
-  await assert.rejects(empty.generateCommitMessage(diff, options), { code: 'NOT_CONFIGURED' });
-  for (const [status, code] of [[401, 'UNAUTHORIZED'], [403, 'UNAUTHORIZED'], [402, 'INSUFFICIENT_CREDITS'], [429, 'RATE_LIMITED'], [404, 'MODEL_UNAVAILABLE'], [500, 'API_ERROR']]) {
-    global.fetch = async () => respond({}, status);
-    await assert.rejects(new OpenCodeZenProvider(context).generateCommitMessage(diff, options), { code });
-  }
-  for (const [model, data, code] of [
-    ['big-pickle', { error: { message: 'routing failed' } }, 'API_ERROR'],
-    ['big-pickle', { choices: [{ message: { content: null, reasoning_content: message } }] }, 'EMPTY_RESPONSE'],
-    ['big-pickle', { choices: [{ finish_reason: 'length', message: { content: message } }] }, 'OUTPUT_LIMIT'],
-    ['gpt-5.4', { status: 'incomplete' }, 'OUTPUT_LIMIT'],
-    ['gpt-5.4', { status: 'failed' }, 'API_ERROR'],
-    ['claude-sonnet-4-6', { stop_reason: 'max_tokens', content: [{ type: 'text', text: message }] }, 'OUTPUT_LIMIT'],
-    ['gemini-3-flash', { candidates: [{ finishReason: 'MAX_TOKENS' }] }, 'OUTPUT_LIMIT'],
-  ]) {
-    global.fetch = async () => respond(data);
-    await assert.rejects(new OpenCodeZenProvider(context).generateCommitMessage(diff, { ...options, model }), { code });
-  }
-  global.fetch = async () => { throw new DOMException('aborted', 'AbortError'); };
-  await assert.rejects(new OpenCodeZenProvider(context).generateCommitMessage(diff, options), { code: 'TIMEOUT' });
-});
-
-test('Zen setup stores trimmed key and uses the live model picker', async () => {
-  inputs = [' new-key '];
-  global.fetch = async (url, init) => {
-    assert.equal(url, 'https://opencode.ai/zen/v1/models');
-    assert.equal(init.headers.Authorization, 'Bearer new-key');
-    return respond({ data: [{ id: 'big-pickle' }, { id: 'deepseek-v4-flash' }] });
-  };
-  picks = [(items) => items.find((i) => i.modelId === 'deepseek-v4-flash')];
-  await new OpenCodeZenProvider(context).configure(context);
-  assert.deepEqual(savedSecrets, [['commitloom.opencode-zen.apiKey', 'new-key']]);
-  assert.equal(settings.model, 'deepseek-v4-flash');
-});
-
-test('Zen catalog failure allows custom IDs and cancelled setup preserves settings', async () => {
-  settings.model = 'big-pickle';
-  await new OpenCodeZenProvider(context).configure(context);
-  assert.deepEqual(savedSecrets, []);
-  assert.equal(settings.model, 'big-pickle');
-  inputs = ['new-key', ' opencode/kimi-k2.5 '];
-  picks = [(items) => items.find((i) => i.isCustom)];
-  global.fetch = async () => { throw new TypeError('fetch failed'); };
-  await new OpenCodeZenProvider(context).configure(context);
-  assert.equal(settings.model, 'kimi-k2.5');
-  assert.match(warnings[0], /enter a model ID manually/);
 });
 
 test('Ollama generates keylessly from installed models using the configured endpoint', async () => {
@@ -234,15 +143,14 @@ test('Ollama rejects invalid URLs, API errors, unfinished answers and thinking-o
   await assert.rejects(new OllamaProvider().generateCommitMessage(diff, options), { code: 'TIMEOUT', message: /600s/ });
 });
 
-test('switching to either new provider clears the previous model even if setup is cancelled', async () => {
-  for (const provider of [new OllamaProvider(), new OpenCodeZenProvider(context)]) {
-    settings = { provider: 'nvidia', model: 'nvidia/model' };
-    picks = [{ provider }];
-    registerConfigureProvider(context, { listProviders: () => [provider] });
-    await command();
-    assert.equal(settings.provider, provider.id);
-    assert.equal(settings.model, '');
-  }
+test('switching to Ollama clears the previous model even if setup is cancelled', async () => {
+  const provider = new OllamaProvider();
+  settings = { provider: 'nvidia', model: 'nvidia/model' };
+  picks = [{ provider }];
+  registerConfigureProvider(context, { listProviders: () => [provider] });
+  await command();
+  assert.equal(settings.provider, provider.id);
+  assert.equal(settings.model, '');
 });
 
 test('Qwen prose is retried once and structured fields produce a conventional commit', async () => {
@@ -256,7 +164,6 @@ test('Qwen prose is retried once and structured fields produce a conventional co
     assert.ok(body.messages[1].content.includes(diff));
     attempts++;
     if (attempts === 1) {
-      // Reproduced live: Qwen returns a prose explanation for a large diff.
       return respond({ ...ollamaChat, message: { content: 'This commit introduces support for the Ollama AI provider in the CommitLoom extension. The changes include:\n\n1. **Provider Implementation**: The OllamaProvider class implements the necessary methods.' } });
     }
     assert.match(body.messages[1].content, /previous answer was unusable/);

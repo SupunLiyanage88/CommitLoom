@@ -4,16 +4,15 @@
 
 # CommitLoom
 
-Generate meaningful git commit messages with AI — in one click, right from Source Control. Supports **NVIDIA**, **OpenRouter**, **OpenCode Zen**, and **local Ollama models**, with secret scanning built in.
+Generate meaningful git commit messages with AI — in one click, right from Source Control. Supports **NVIDIA**, **OpenRouter**, and **local Ollama models**, with secret scanning built in.
 
 **Recommended: OpenRouter** for the most reliable commit-message generation experience in CommitLoom.
 
 ## Features
 
 - ✨ One-click generation from the Source Control title bar or Command Palette
-- 🤖 Four providers: NVIDIA, OpenRouter, OpenCode Zen, and Ollama
+- 🤖 Three providers: NVIDIA, OpenRouter, and Ollama
 - 🏠 Keyless local generation with Ollama and an installed-model picker
-- 🌐 OpenCode Zen with a live model catalog and secure API key storage
 - 📝 Conventional, simple, gitmoji, or fully custom commit styles
 - 🔒 Diffs are scanned for secrets **before** anything leaves your machine
 - ✍️ Messages auto-fill the commit box — never auto-committed, you always review first
@@ -49,15 +48,6 @@ Cloud providers use their own API keys, stored in VS Code SecretStorage, never i
 4. Back in VS Code: `Ctrl+Shift+P` → **CommitLoom: Configure Provider** → **NVIDIA** → paste the key.
 5. Pick a model (recommended: DeepSeek V4 Pro) or enter a custom model ID.
 
-### OpenCode Zen
-
-1. Sign in to [OpenCode Zen](https://opencode.ai/zen) and copy your API key.
-2. In VS Code: `Ctrl+Shift+P` → **CommitLoom: Configure Provider** → **OpenCode Zen** → paste the key.
-3. Select a model from the live catalog, or enter a custom Zen model ID. The default is `big-pickle`; availability and free offers can change.
-4. Use IDs such as `big-pickle` or `deepseek-v4-flash`. An `opencode/` prefix is also accepted and removed automatically.
-
-CommitLoom routes model families to Zen's Chat Completions, Responses, Anthropic Messages, or Gemini endpoint as listed in the [Zen documentation](https://opencode.ai/docs/zen/#endpoints). Paid models require Zen credits. If catalog loading fails, you can still enter a model ID manually.
-
 ### Ollama (local, no API key)
 
 1. Install and start [Ollama](https://ollama.com/download).
@@ -88,7 +78,7 @@ Large diffs are truncated per file (largest first, lockfiles always summarized) 
 
 | Setting | Default | Description |
 |---|---|---|
-| `commitloom.provider` | `"nvidia"` | AI provider: `nvidia`, `openrouter`, `opencode-zen`, or `ollama`. Switch via Configure Provider. |
+| `commitloom.provider` | `"nvidia"` | AI provider: `nvidia`, `openrouter`, or `ollama`. Switch via Configure Provider. |
 | `commitloom.model` | (provider default) | Model ID. Change via Configure Provider (rated/catalog picker or custom ID). |
 | `commitloom.ollama.baseUrl` | `"http://localhost:11434"` | Ollama server base URL. Configured per machine; omit `/api` or `/v1`. |
 | `commitloom.ollama.contextWindow` | `16384` | Ollama context window in tokens. Configured per machine; use a value supported by your model and hardware. |
