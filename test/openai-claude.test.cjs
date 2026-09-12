@@ -26,6 +26,7 @@ Module._load = function (id, ...args) {
 };
 const { OpenAIProvider } = require('../out/providers/OpenAIProvider');
 const { ClaudeProvider } = require('../out/providers/ClaudeProvider');
+const { ProviderManager } = require('../out/providers/ProviderManager');
 Module._load = originalLoad;
 
 const originalFetch = global.fetch;
@@ -64,4 +65,9 @@ test('Claude generates via messages API and extracts text', async () => {
     return new Response(JSON.stringify({ content: [{type:'text', text:'fix: enable feature'}], stop_reason:'end_turn' }));
   };
   assert.equal(await new ClaudeProvider(context).generateCommitMessage(diff, options), 'fix: enable feature');
+});
+
+test('provider registration includes openai and claude', () => {
+  const m=new ProviderManager(context);
+  assert.deepEqual(m.listProviders().map(p=>p.id).sort(), ['claude','nvidia','ollama','openai','openrouter'].sort());
 });

@@ -2,7 +2,7 @@
   "name": "commitloom",
   "displayName": "CommitLoom",
   "icon": "images/CommitLoom_logo.png",
-  "description": "Generate git commit messages with NVIDIA, OpenRouter, or local Ollama models from Source Control.",
+  "description": "Generate git commit messages with NVIDIA, OpenRouter, OpenAI, Claude, or local Ollama models from Source Control.",
   "version": "0.2.1",
   "publisher": "SupunLiyanage",
   "license": "MIT",
@@ -63,6 +63,8 @@
           "enum": [
             "nvidia",
             "openrouter",
+            "openai",
+            "claude",
             "ollama"
           ],
           "default": "nvidia",
