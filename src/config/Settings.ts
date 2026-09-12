@@ -7,6 +7,7 @@ export interface CommitLoomSettings {
   commitStyle: CommitStyle;
   maxDiffSize: number;
   customInstructions: string;
+  ollamaBaseUrl: string;
 }
 
 const VALID_STYLES: CommitStyle[] = ['conventional', 'simple', 'gitmoji', 'custom'];
@@ -23,11 +24,12 @@ export function getSettings(): CommitLoomSettings {
     commitStyle,
     maxDiffSize: cfg.get<number>('maxDiffSize', 30000),
     customInstructions: cfg.get<string>('customInstructions', ''),
+    ollamaBaseUrl: cfg.get<string>('ollama.baseUrl', 'http://localhost:11434'),
   };
 }
 
 export async function updateSetting(
-  key: 'provider' | 'model' | 'commitStyle' | 'maxDiffSize' | 'customInstructions',
+  key: 'provider' | 'model' | 'commitStyle' | 'maxDiffSize' | 'customInstructions' | 'ollama.baseUrl',
   value: string | number,
   target: vscode.ConfigurationTarget = vscode.ConfigurationTarget.Global
 ): Promise<void> {

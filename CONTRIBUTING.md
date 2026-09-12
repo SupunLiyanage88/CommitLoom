@@ -15,7 +15,7 @@ npm install -g @vscode/vsce
 vsce package
 ```
 
-## Adding a provider (OpenAI, Gemini, Ollama, Claude…)
+## Adding a provider
 
 1. Create `src/providers/<Name>Provider.ts` implementing the `AIProvider` interface in `src/providers/AIProvider.ts`:
 
@@ -41,6 +41,8 @@ Run `npm test` to compile and run provider regression tests with mocked API resp
 ## Architecture notes
 
 - `config/Settings.ts` is the only place that reads `vscode.workspace.getConfiguration` — use `getSettings()` / `updateSetting()` everywhere else.
+- `OpenCodeZenProvider.ts` discovers model IDs from Zen and routes known model families using the [documented endpoint table](https://opencode.ai/docs/zen/#endpoints). The catalog does not expose protocol metadata; update `modelFormat()` when Zen adds a family or changes its protocol.
+- `OllamaProvider.ts` uses `/api/tags` and non-streaming `/api/chat`. It validates local model availability before sending a diff and stores no API key. `commitloom.ollama.baseUrl` is a machine-scoped setting.
 - `git/GitService.ts` shells out to `git` (`diff --cached`, prompts for unstaged) with per-file truncation; lockfiles/generated files are always summarized.
 - `security/SecretScanner.ts` runs before any network call: `scanDiff()` detects, `redactDiff()` redacts.
 - `generateCommit` never writes a blank message and never auto-commits — failures surface as Retry-able error messages, never raw stack traces.

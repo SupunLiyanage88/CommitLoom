@@ -107,7 +107,7 @@ export function registerGenerateCommit(
     } catch (e) {
       if (e instanceof ProviderNotConfiguredError) {
         const action = await vscode.window.showErrorMessage(
-          'CommitLoom: API key is not set.',
+          `CommitLoom: ${e.message}`,
           'Configure now'
         );
         if (action === 'Configure now') {

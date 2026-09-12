@@ -2,6 +2,8 @@ import * as vscode from 'vscode';
 import { AIProvider } from './AIProvider';
 import { NvidiaProvider } from './NvidiaProvider';
 import { OpenRouterProvider } from './OpenRouterProvider';
+import { OpenCodeZenProvider } from './OpenCodeZenProvider';
+import { OllamaProvider } from './OllamaProvider';
 import { getSettings } from '../config/Settings';
 
 export class ProviderNotConfiguredError extends Error {
@@ -21,7 +23,8 @@ export class ProviderManager {
     this.providers = new Map<string, AIProvider>([
       ['nvidia', new NvidiaProvider(context)],
       ['openrouter', new OpenRouterProvider(context)],
-      // Future providers (openai, gemini, ollama, claude) register here.
+      ['opencode-zen', new OpenCodeZenProvider(context)],
+      ['ollama', new OllamaProvider()],
     ]);
   }
 

@@ -1,25 +1,23 @@
-# CommitLoom v0.1.1 — NVIDIA generation fixes
+# CommitLoom v0.2.0 — OpenCode Zen and local Ollama
 
-This patch release fixes NVIDIA empty-response issues and improves provider switching. OpenRouter is the recommended option for the most reliable commit-message generation experience.
+Generate commit messages with two new providers alongside NVIDIA and OpenRouter.
 
 ## What's changed
 
-- Disable thinking for NVIDIA's DeepSeek V4 and Nemotron Lightning models so they can produce a finished commit message within the output budget.
-- Give other NVIDIA models more output tokens and allow NVIDIA requests up to 120 seconds to finish.
-- Reject unfinished answers and reasoning-only output, with clearer guidance when generation fails.
-- Remove unavailable NVIDIA models from the picker and explain unavailable-model errors.
-- Reset the shared model setting when switching providers, so cancelling setup still leaves the new provider's default in place.
-- Add nine automated provider regression tests, including OpenRouter generation checks.
+- **OpenCode Zen:** secure API key storage, a live model catalog, custom model IDs, and native endpoint routing for supported model families.
+- **Ollama (local):** no API key required. Configure your server URL and select an installed local model. Cloud aliases and known embedding-only models are excluded.
+- Actionable errors for missing models, unreachable Ollama servers, exhausted Zen credits, timeouts, and unfinished responses.
+- 21 automated provider tests covering new integrations and existing NVIDIA/OpenRouter behavior.
 
 ## Install or update
 
-1. Download `commitloom-0.1.1.vsix` from this release.
+1. Download `commitloom-0.2.0.vsix` from this release.
 2. In VS Code, open Extensions (`Ctrl+Shift+X`) → `…` → **Install from VSIX…** and select the file.
 3. Reload VS Code if prompted.
-4. Run **CommitLoom: Configure Provider** to choose OpenRouter (recommended) or NVIDIA and select a model. Existing API keys remain in VS Code SecretStorage.
+4. Run **CommitLoom: Configure Provider** and choose **OpenCode Zen** or **Ollama (local)**.
+5. For Zen, paste your key from [OpenCode Zen](https://opencode.ai/zen), then select a model.
+6. For Ollama, start the server and pull a local model first (for example, `ollama pull qwen2.5-coder:7b`), then accept the default server URL and pick the model.
 
-## Coming soon
-
-Local Ollama model support is planned for a future release. It is not included in 0.1.1.
+Existing NVIDIA and OpenRouter keys remain in VS Code SecretStorage. The shared model setting resets when switching providers through the setup command. Full setup and troubleshooting: [README.md](README.md).
 
 Full changelog: [CHANGELOG.md](https://github.com/SupunLiyanage88/CommitLoom/blob/main/CHANGELOG.md)

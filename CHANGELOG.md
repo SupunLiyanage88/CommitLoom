@@ -2,6 +2,14 @@
 
 All notable changes to CommitLoom will be documented here.
 
+## [0.2.0] — 2026-09-06
+
+- Add OpenCode Zen with secure key storage, a live model picker, custom IDs, and routing for Chat Completions, Responses, Anthropic Messages, and Gemini models.
+- Add keyless Ollama support with a configurable server URL and installed local model selection. Exclude cloud aliases and known embedding-only models before sending diffs.
+- Report missing local models, connection failures, timeouts, API errors, and unfinished or empty answers.
+- Make the generation setup prompt work for both keyed and keyless providers.
+- Add regression coverage for both providers, configuration, endpoint routing, and provider switching.
+
 ## [0.1.1] — 2026-09-06
 
 - Fix NVIDIA empty responses by disabling thinking for DeepSeek V4 and Nemotron Lightning, allowing more output tokens for other models, and extending the NVIDIA timeout to 120 seconds.
