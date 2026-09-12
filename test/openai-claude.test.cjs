@@ -25,6 +25,7 @@ Module._load = function (id, ...args) {
   return id === 'vscode' ? vscode : originalLoad.call(this, id, ...args);
 };
 const { OpenAIProvider } = require('../out/providers/OpenAIProvider');
+const { ClaudeProvider } = require('../out/providers/ClaudeProvider');
 Module._load = originalLoad;
 
 const originalFetch = global.fetch;
@@ -50,4 +51,17 @@ afterEach(() => { global.fetch = originalFetch; });
 test('OpenAI isConfigured checks SecretStorage', async () => {
   assert.equal(await new OpenAIProvider({secrets:{get: async()=>''}}).isConfigured(), false);
   assert.equal(await new OpenAIProvider(context).isConfigured(), true);
+});
+
+test('Claude generates via messages API and extracts text', async () => {
+  global.fetch = async (url, init) => {
+    assert.equal(url, 'https://api.anthropic.com/v1/messages');
+    assert.equal(init.headers['x-api-key'], 'test-key');
+    assert.equal(init.headers['anthropic-version'], '2023-06-01');
+    const body = JSON.parse(init.body);
+    assert.equal(body.model, 'claude-sonnet-4-20250514');
+    assert.ok(body.system.includes('Conventional'));
+    return new Response(JSON.stringify({ content: [{type:'text', text:'fix: enable feature'}], stop_reason:'end_turn' }));
+  };
+  assert.equal(await new ClaudeProvider(context).generateCommitMessage(diff, options), 'fix: enable feature');
 });
