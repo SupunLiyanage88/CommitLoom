@@ -2,6 +2,12 @@
 
 All notable changes to CommitLoom will be documented here.
 
+## [0.3.0] - 2027-01-01
+
+- Add OpenAI and Claude as direct providers with separate API keys in VS Code SecretStorage and a model picker for each.
+- Remove OpenCode Zen. If you previously used it, run **CommitLoom: Configure Provider** to select a supported provider.
+- Expand the Ollama quick start with model installation checks, remote extension host setup, and troubleshooting for local generation.
+
 ## [0.2.1] — 2026-09-06
 
 - Fix local Qwen prose responses being discarded and reported as empty by requesting structured commit fields from Ollama.

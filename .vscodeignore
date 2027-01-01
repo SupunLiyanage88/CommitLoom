@@ -4,3 +4,6 @@ src/**
 test/**
 .gitignore
 **/node_modules/**
+.github/**
+.superpowers/**
+docs/superpowers/**

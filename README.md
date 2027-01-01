@@ -17,9 +17,20 @@ Generate meaningful git commit messages with AI — in one click, right from Sou
 - 🔒 Diffs are scanned for secrets **before** anything leaves your machine
 - ✍️ Messages auto-fill the commit box — never auto-committed, you always review first
 
-## Get an API key
+## Quick start with Ollama
 
-Cloud providers use their own API keys, stored in VS Code SecretStorage, never in `settings.json`. **Ollama needs no API key.** Choose a provider with **CommitLoom: Configure Provider**.
+Generate a commit message on your own machine using an installed Ollama chat model. No API key is required.
+
+1. Install and open [Ollama](https://ollama.com/download). If the server is stopped, run `ollama serve` and leave that terminal open.
+2. In a terminal connected to that server, download a model that fits your hardware, for example `ollama pull qwen2.5-coder:7b`. Run `ollama list` to confirm it is installed.
+3. In the VS Code Command Palette, run **CommitLoom: Configure Provider** and select **Ollama (local)**. Accept `http://localhost:11434` for a server on the same machine, then pick your model.
+4. Stage a change and run **CommitLoom: Generate Commit Message**. Review the result in the Source Control commit box before committing.
+
+With Remote SSH, WSL, or Dev Containers, `localhost` refers to the VS Code extension host. If Ollama runs elsewhere, enter its reachable base URL during setup. The diff goes to that server.
+
+## Set up a cloud provider
+
+Cloud providers use their own API keys, stored in VS Code SecretStorage, never in `settings.json`. Choose a provider with **CommitLoom: Configure Provider**.
 
 ### OpenRouter (recommended, free tier available)
 
@@ -46,22 +57,6 @@ Cloud providers use their own API keys, stored in VS Code SecretStorage, never i
 
 1. Get an API key at https://console.anthropic.com/settings/keys → in VS Code run **CommitLoom: Configure Provider** → **Claude** → paste the key → pick `claude-sonnet-4-20250514` (recommended) or enter a custom model ID.
 
-### Ollama (local, no API key)
-
-1. Install and start [Ollama](https://ollama.com/download).
-2. Download a local model, for example: `ollama pull qwen2.5-coder:7b`. Choose a model size that fits your hardware.
-3. If Ollama is not already running, start it with `ollama serve`.
-4. In VS Code: `Ctrl+Shift+P` → **CommitLoom: Configure Provider** → **Ollama (local)**.
-5. Accept `http://localhost:11434` (or enter your Ollama server URL), then select an installed local model.
-
-The picker reads Ollama's [installed-model list](https://docs.ollama.com/api/tags). Cloud model entries and models marked as embedding-only are excluded. Models are never downloaded automatically. An empty `commitloom.model` uses the first available local chat model; select a model explicitly to keep that choice stable.
-
-Each generation attempt allows up to 600 seconds for loading and inference, including CPU-only servers. If a model is missing, pull it first; for faster generation, try a smaller model or reduce `commitloom.maxDiffSize`. With Remote SSH, WSL, or Dev Containers, `localhost` refers to the machine running the extension host. Set `commitloom.ollama.baseUrl` to the Ollama server reachable from there.
-
-Ollama generation uses [structured output](https://docs.ollama.com/capabilities/structured-outputs) so local models return commit fields instead of a prose explanation. Conventional Commits are assembled from the type, scope, description, and optional body; other styles use a message field. Blank or malformed answers are retried once, then reported separately. Reasoning-only and unfinished answers are never inserted into the commit box.
-
-`commitloom.ollama.contextWindow` defaults to 16384 tokens to accommodate repository diffs. Larger context windows use more memory. If you reduce this setting, also reduce `commitloom.maxDiffSize` so the diff and instructions fit your model's context.
-
 ## How it works
 
 1. **Stage your changes** in Source Control (`git add`, or stage in the UI).
@@ -76,7 +71,7 @@ Large diffs are truncated per file (largest first, lockfiles always summarized) 
 
 | Setting | Default | Description |
 |---|---|---|
-| `commitloom.provider` | `"nvidia"` | AI provider: `nvidia|openrouter|openai|claude|ollama`. Switch via Configure Provider. |
+| `commitloom.provider` | `"nvidia"` | AI provider: `nvidia`, `openrouter`, `openai`, `claude`, or `ollama`. Switch via Configure Provider. |
 | `commitloom.model` | (provider default) | Model ID. Change via Configure Provider (rated/catalog picker or custom ID). |
 | `commitloom.ollama.baseUrl` | `"http://localhost:11434"` | Ollama server base URL. Configured per machine; omit `/api` or `/v1`. |
 | `commitloom.ollama.contextWindow` | `16384` | Ollama context window in tokens. Configured per machine; use a value supported by your model and hardware. |
@@ -85,6 +80,12 @@ Large diffs are truncated per file (largest first, lockfiles always summarized) 
 | `commitloom.customInstructions` | `""` | Extra prompt guidance (used as the style when `commitStyle` is `custom`). |
 
 > `commitloom.model` is shared between providers. Leave it empty to use the provider default (the first installed local chat model for Ollama). Switching providers via **Configure Provider** resets it before model selection. When changing the provider directly in settings, clear or update the model too.
+
+### Ollama troubleshooting
+
+- **Model missing from the picker?** Check the server URL and run `ollama list` against that server. CommitLoom lists installed models, excludes known cloud aliases and models marked as embedding-only, and leaves downloads to you.
+- **Slow generation or limited memory?** Each attempt allows up to ten minutes. Try a smaller model. If you lower `commitloom.ollama.contextWindow` from its default of 16384 tokens, also lower `commitloom.maxDiffSize` so the diff and instructions fit.
+- **Blank or malformed message?** CommitLoom requests structured output and retries a blank or invalid answer once. If the model runs out of output tokens or returns unfinished text, retry with a smaller diff or choose another local chat model.
 
 ### NVIDIA troubleshooting
 

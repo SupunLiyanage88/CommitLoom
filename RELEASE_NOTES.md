@@ -1,24 +1,15 @@
-# CommitLoom v0.2.1 — Ollama Qwen response fix
+# CommitLoom v0.3.0
 
-Fixes an error where local Qwen models returned prose explanations that CommitLoom discarded as an "empty response".
-
-## What's changed
-
-- Request structured commit fields from Ollama and assemble Conventional Commits from validated type, scope, description, and body fields.
-- Preserve simple, gitmoji, and custom message styles, with one automatic retry for blank or malformed answers.
-- Distinguish invalid formatting from a genuinely blank response; never use unfinished output or reasoning as a commit.
-- Add a configurable Ollama context window, defaulting to 16384 tokens for larger diffs.
-- Allow up to ten minutes per local generation attempt for model loading and CPU inference.
-- 26 automated provider tests covering Ollama, NVIDIA, and OpenRouter.
+Generate commit messages with an installed Ollama model, or connect directly to OpenAI or Claude. NVIDIA and OpenRouter are also available. If you previously used OpenCode Zen, run **CommitLoom: Configure Provider** to choose a supported provider.
 
 ## Install or update
 
-1. Download `commitloom-0.2.1.vsix` from this release.
-2. In VS Code, open Extensions (`Ctrl+Shift+X`) → `…` → **Install from VSIX…** and select the file.
-3. Reload VS Code if prompted.
-4. Run **CommitLoom: Configure Provider** and choose **Ollama (local)**.
-5. For Ollama, start the server and pull a local model first (for example, `ollama pull qwen2.5-coder:7b`), then accept the default server URL and pick the model.
+Download `commitloom-0.3.0.vsix` from the release assets. In the VS Code Command Palette, run **Extensions: Install from VSIX...** and select the downloaded file.
 
-Existing NVIDIA and OpenRouter keys remain in VS Code SecretStorage. The shared model setting resets when switching providers through the setup command. Full setup and troubleshooting: [README.md](README.md).
+## Try Ollama
 
-Full changelog: [CHANGELOG.md](https://github.com/SupunLiyanage88/CommitLoom/blob/main/CHANGELOG.md)
+1. Start Ollama and pull a local chat model, for example with `ollama pull qwen2.5-coder:7b`.
+2. Run **CommitLoom: Configure Provider**, choose **Ollama (local)**, confirm your server URL, and select the installed model. The default URL is `http://localhost:11434`.
+3. Stage a change and run **CommitLoom: Generate Commit Message**. Review the generated text in Source Control.
+
+For remote development and local model troubleshooting, see the [Ollama quick start](https://github.com/SupunLiyanage88/CommitLoom/blob/v0.3.0/README.md#quick-start-with-ollama). See the [changelog](https://github.com/SupunLiyanage88/CommitLoom/blob/v0.3.0/CHANGELOG.md) for the full version history.
