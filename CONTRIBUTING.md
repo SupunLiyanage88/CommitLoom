@@ -15,7 +15,7 @@ npm install -g @vscode/vsce
 vsce package
 ```
 
-## Adding a provider (OpenAI, Gemini, Ollama, Claude…)
+## Adding a provider
 
 1. Create `src/providers/<Name>Provider.ts` implementing the `AIProvider` interface in `src/providers/AIProvider.ts`:
 
@@ -41,6 +41,8 @@ Run `npm test` to compile and run provider regression tests with mocked API resp
 ## Architecture notes
 
 - `config/Settings.ts` is the only place that reads `vscode.workspace.getConfiguration` — use `getSettings()` / `updateSetting()` everywhere else.
+- `OllamaProvider.ts` uses `/api/tags` and non-streaming `/api/chat` with a JSON schema. `ollamaResponse.ts` validates the answer fields and assembles the commit text. The provider retries invalid/blank answers once, validates local model availability before sending a diff, and stores no API key. Ollama server and context settings are machine-scoped.
+- `OpenAIProvider.ts` uses `https://api.openai.com/v1/chat/completions` (Bearer auth, `chatUtils` prompts), `ClaudeProvider.ts` uses `https://api.anthropic.com/v1/messages` with `x-api-key` and `anthropic-version: 2023-06-01` (system as top-level param, extracts `content[]` text parts).
 - `git/GitService.ts` shells out to `git` (`diff --cached`, prompts for unstaged) with per-file truncation; lockfiles/generated files are always summarized.
 - `security/SecretScanner.ts` runs before any network call: `scanDiff()` detects, `redactDiff()` redacts.
 - `generateCommit` never writes a blank message and never auto-commits — failures surface as Retry-able error messages, never raw stack traces.

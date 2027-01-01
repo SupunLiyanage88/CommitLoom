@@ -1,25 +1,24 @@
-# CommitLoom v0.1.1 — NVIDIA generation fixes
+# CommitLoom v0.2.1 — Ollama Qwen response fix
 
-This patch release fixes NVIDIA empty-response issues and improves provider switching. OpenRouter is the recommended option for the most reliable commit-message generation experience.
+Fixes an error where local Qwen models returned prose explanations that CommitLoom discarded as an "empty response".
 
 ## What's changed
 
-- Disable thinking for NVIDIA's DeepSeek V4 and Nemotron Lightning models so they can produce a finished commit message within the output budget.
-- Give other NVIDIA models more output tokens and allow NVIDIA requests up to 120 seconds to finish.
-- Reject unfinished answers and reasoning-only output, with clearer guidance when generation fails.
-- Remove unavailable NVIDIA models from the picker and explain unavailable-model errors.
-- Reset the shared model setting when switching providers, so cancelling setup still leaves the new provider's default in place.
-- Add nine automated provider regression tests, including OpenRouter generation checks.
+- Request structured commit fields from Ollama and assemble Conventional Commits from validated type, scope, description, and body fields.
+- Preserve simple, gitmoji, and custom message styles, with one automatic retry for blank or malformed answers.
+- Distinguish invalid formatting from a genuinely blank response; never use unfinished output or reasoning as a commit.
+- Add a configurable Ollama context window, defaulting to 16384 tokens for larger diffs.
+- Allow up to ten minutes per local generation attempt for model loading and CPU inference.
+- 26 automated provider tests covering Ollama, NVIDIA, and OpenRouter.
 
 ## Install or update
 
-1. Download `commitloom-0.1.1.vsix` from this release.
+1. Download `commitloom-0.2.1.vsix` from this release.
 2. In VS Code, open Extensions (`Ctrl+Shift+X`) → `…` → **Install from VSIX…** and select the file.
 3. Reload VS Code if prompted.
-4. Run **CommitLoom: Configure Provider** to choose OpenRouter (recommended) or NVIDIA and select a model. Existing API keys remain in VS Code SecretStorage.
+4. Run **CommitLoom: Configure Provider** and choose **Ollama (local)**.
+5. For Ollama, start the server and pull a local model first (for example, `ollama pull qwen2.5-coder:7b`), then accept the default server URL and pick the model.
 
-## Coming soon
-
-Local Ollama model support is planned for a future release. It is not included in 0.1.1.
+Existing NVIDIA and OpenRouter keys remain in VS Code SecretStorage. The shared model setting resets when switching providers through the setup command. Full setup and troubleshooting: [README.md](README.md).
 
 Full changelog: [CHANGELOG.md](https://github.com/SupunLiyanage88/CommitLoom/blob/main/CHANGELOG.md)

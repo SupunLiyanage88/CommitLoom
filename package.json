@@ -2,8 +2,8 @@
   "name": "commitloom",
   "displayName": "CommitLoom",
   "icon": "images/CommitLoom_logo.png",
-  "description": "Generate meaningful git commit messages with AI — NVIDIA & OpenRouter, one click from Source Control.",
-  "version": "0.1.1",
+  "description": "Generate git commit messages with NVIDIA, OpenRouter, OpenAI, Claude, or local Ollama models from Source Control.",
+  "version": "0.2.1",
   "publisher": "SupunLiyanage",
   "license": "MIT",
   "repository": {
@@ -62,7 +62,10 @@
           "type": "string",
           "enum": [
             "nvidia",
-            "openrouter"
+            "openrouter",
+            "openai",
+            "claude",
+            "ollama"
           ],
           "default": "nvidia",
           "description": "AI provider used to generate commit messages."
@@ -71,6 +74,20 @@
           "type": "string",
           "default": "",
           "description": "Model ID for the active provider. Leave empty to use the provider default. Change it via CommitLoom: Configure Provider, which shows rated recommendations."
+        },
+        "commitloom.ollama.baseUrl": {
+          "type": "string",
+          "default": "http://localhost:11434",
+          "scope": "machine",
+          "description": "Ollama server base URL, without /api or /v1. Local models run on this server; localhost refers to the extension host in Remote SSH, WSL, or containers."
+        },
+        "commitloom.ollama.contextWindow": {
+          "type": "integer",
+          "default": 16384,
+          "minimum": 2048,
+          "maximum": 131072,
+          "scope": "machine",
+          "description": "Ollama context window in tokens. Larger windows fit more of the diff but use more memory. Stay within your model's supported context; if you lower this, also lower commitloom.maxDiffSize."
         },
         "commitloom.commitStyle": {
           "type": "string",

@@ -4,21 +4,22 @@
 
 # CommitLoom
 
-Generate meaningful git commit messages with AI — in one click, right from Source Control. Supports **NVIDIA** and **OpenRouter**, with secret scanning built in.
+Generate meaningful git commit messages with AI — in one click, right from Source Control. Supports **NVIDIA**, **OpenRouter**, **OpenAI**, **Claude**, and **local Ollama**, with secret scanning built in.
 
 **Recommended: OpenRouter** for the most reliable commit-message generation experience in CommitLoom.
 
 ## Features
 
 - ✨ One-click generation from the Source Control title bar or Command Palette
-- 🤖 Two providers: NVIDIA (rated model picker) and OpenRouter (400+ models, free tier available)
+- 🤖 Five providers: NVIDIA, OpenRouter, OpenAI, Claude, and Ollama
+- 🏠 Keyless local generation with Ollama and an installed-model picker
 - 📝 Conventional, simple, gitmoji, or fully custom commit styles
 - 🔒 Diffs are scanned for secrets **before** anything leaves your machine
 - ✍️ Messages auto-fill the commit box — never auto-committed, you always review first
 
 ## Get an API key
 
-You need **one** key — either NVIDIA or OpenRouter. Keys are stored in VS Code SecretStorage, never in `settings.json`.
+Cloud providers use their own API keys, stored in VS Code SecretStorage, never in `settings.json`. **Ollama needs no API key.** Choose a provider with **CommitLoom: Configure Provider**.
 
 ### OpenRouter (recommended, free tier available)
 
@@ -37,6 +38,30 @@ You need **one** key — either NVIDIA or OpenRouter. Keys are stored in VS Code
 4. Back in VS Code: `Ctrl+Shift+P` → **CommitLoom: Configure Provider** → **NVIDIA** → paste the key.
 5. Pick a model (recommended: DeepSeek V4 Pro) or enter a custom model ID.
 
+### OpenAI
+
+1. Get an API key at https://platform.openai.com/api-keys → in VS Code run **CommitLoom: Configure Provider** → **OpenAI** → paste the key → pick `gpt-4o-mini` (recommended) or enter a custom model ID.
+
+### Claude
+
+1. Get an API key at https://console.anthropic.com/settings/keys → in VS Code run **CommitLoom: Configure Provider** → **Claude** → paste the key → pick `claude-sonnet-4-20250514` (recommended) or enter a custom model ID.
+
+### Ollama (local, no API key)
+
+1. Install and start [Ollama](https://ollama.com/download).
+2. Download a local model, for example: `ollama pull qwen2.5-coder:7b`. Choose a model size that fits your hardware.
+3. If Ollama is not already running, start it with `ollama serve`.
+4. In VS Code: `Ctrl+Shift+P` → **CommitLoom: Configure Provider** → **Ollama (local)**.
+5. Accept `http://localhost:11434` (or enter your Ollama server URL), then select an installed local model.
+
+The picker reads Ollama's [installed-model list](https://docs.ollama.com/api/tags). Cloud model entries and models marked as embedding-only are excluded. Models are never downloaded automatically. An empty `commitloom.model` uses the first available local chat model; select a model explicitly to keep that choice stable.
+
+Each generation attempt allows up to 600 seconds for loading and inference, including CPU-only servers. If a model is missing, pull it first; for faster generation, try a smaller model or reduce `commitloom.maxDiffSize`. With Remote SSH, WSL, or Dev Containers, `localhost` refers to the machine running the extension host. Set `commitloom.ollama.baseUrl` to the Ollama server reachable from there.
+
+Ollama generation uses [structured output](https://docs.ollama.com/capabilities/structured-outputs) so local models return commit fields instead of a prose explanation. Conventional Commits are assembled from the type, scope, description, and optional body; other styles use a message field. Blank or malformed answers are retried once, then reported separately. Reasoning-only and unfinished answers are never inserted into the commit box.
+
+`commitloom.ollama.contextWindow` defaults to 16384 tokens to accommodate repository diffs. Larger context windows use more memory. If you reduce this setting, also reduce `commitloom.maxDiffSize` so the diff and instructions fit your model's context.
+
 ## How it works
 
 1. **Stage your changes** in Source Control (`git add`, or stage in the UI).
@@ -51,13 +76,15 @@ Large diffs are truncated per file (largest first, lockfiles always summarized) 
 
 | Setting | Default | Description |
 |---|---|---|
-| `commitloom.provider` | `"nvidia"` | AI provider: `nvidia` or `openrouter`. Switch via Configure Provider. |
+| `commitloom.provider` | `"nvidia"` | AI provider: `nvidia|openrouter|openai|claude|ollama`. Switch via Configure Provider. |
 | `commitloom.model` | (provider default) | Model ID. Change via Configure Provider (rated/catalog picker or custom ID). |
+| `commitloom.ollama.baseUrl` | `"http://localhost:11434"` | Ollama server base URL. Configured per machine; omit `/api` or `/v1`. |
+| `commitloom.ollama.contextWindow` | `16384` | Ollama context window in tokens. Configured per machine; use a value supported by your model and hardware. |
 | `commitloom.commitStyle` | `"conventional"` | `conventional` \| `simple` \| `gitmoji` \| `custom`. |
 | `commitloom.maxDiffSize` | `30000` | Max diff characters before per-file truncation kicks in. |
 | `commitloom.customInstructions` | `""` | Extra prompt guidance (used as the style when `commitStyle` is `custom`). |
 
-> `commitloom.model` is shared between providers. Leave it empty to use the provider default. Switching providers via **Configure Provider** resets it before model selection, so cancelling setup still leaves a valid default.
+> `commitloom.model` is shared between providers. Leave it empty to use the provider default (the first installed local chat model for Ollama). Switching providers via **Configure Provider** resets it before model selection. When changing the provider directly in settings, clear or update the model too.
 
 ### NVIDIA troubleshooting
 
@@ -68,10 +95,7 @@ If NVIDIA returns an empty message, choose **DeepSeek V4 Pro** or **Nemotron 3.5
 - Diffs are sent to the selected AI provider **only** to generate the message — nothing else.
 - Secret scanning runs locally before any network call.
 - API keys live in VS Code SecretStorage, never in settings files or the repo.
-
-## Future work
-
-**Local Ollama model support is coming soon.** This planned integration will let you generate commit messages using models running on your own machine. Ollama support is not available in the current release.
+- With Ollama and a local model, inference runs on the configured Ollama server. Using a server on another machine sends the diff to that machine. Known cloud aliases are rejected before sending the diff. For Ollama's server-wide local-only mode, see [disabling cloud features](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features).
 
 ## Contributing
 
